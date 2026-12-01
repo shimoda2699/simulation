@@ -82,6 +82,14 @@ input.mid{width:12em;display:inline-block}input.short{width:8em;display:inline-b
 #out .e{color:#ff9b8f}#out .s{color:#8fb4dd}
 .tip{background:light-dark(#fff4e8,#2b2218);border:1px solid light-dark(#f3c79a,#6b4a2a);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
 .tip[hidden]{display:none}
+.hbtn{min-height:34px;padding:3px 12px;font-size:13px;border-radius:999px;background:light-dark(#fff4e8,#2b2218);border-color:light-dark(#f3c79a,#6b4a2a);color:var(--acc);margin-left:8px;vertical-align:middle;font-weight:700}
+.hbtn[aria-expanded=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.hn{background:light-dark(#fff4e8,#2b2218);border:1px solid light-dark(#f3c79a,#6b4a2a);border-radius:10px;padding:10px 14px;margin:8px 0 4px;font-size:14px;font-weight:400;line-height:1.7}
+.hn[hidden]{display:none}
+.hn p{margin:4px 0}.hn ul{margin:2px 0 6px;padding-left:1.2em}.hn b{color:var(--acc)}
+.hn .ex{color:var(--mute)}.hn .go{margin-top:6px;font-weight:700;color:var(--navy)}
+.lab{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+.ptab td .opts{margin:0}
 #figs{display:grid;gap:12px;margin-top:12px}
 #figs figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
 #figs img{width:100%;height:auto;display:block}

@@ -1,5 +1,4 @@
-// 待ち行列シミュレーション工房
-(() => {
+{
 const $=id=>document.getElementById(id);
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -12,7 +11,7 @@ show(Number(store.get('qs_tab'))||0);
 
 /* ---------- タブ1：設計 → プロンプト ---------- */
 const form=$('design');
-const MULTI=['purpose','outs','change','exclude'];
+const MULTI=['purpose','outs','exclude'];
 function data(){const fd=new FormData(form);const d={};for(const [k,val] of fd.entries()){if(MULTI.includes(k))(d[k]=d[k]||[]).push(val);else d[k]=String(val).trim()}MULTI.forEach(k=>d[k]=d[k]||[]);return d}
 const num=x=>x===''||x===undefined?NaN:Number(x);
 const r2=x=>Math.round(x*100)/100;
@@ -22,7 +21,8 @@ let edited=false;
 const OUTS={cmp:'試行回数分の平均（来た人数・平均待ち時間・最長の待ち時間・行列の最大人数）と、去年の記録を並べた比較表',spread:'1回の平均待ち時間が、試行ごとにどのくらいばらつくか（下位1割〜上位1割の範囲）',t30:'1日分について、営業記録と同じ30分ごとの表（並んだ人数・平均待ち時間）',gq:'1日分の、行列の人数の変化のグラフ（横軸：開店からの時間、縦軸：行列の人数）',gh:'試行ごとの平均待ち時間のヒストグラム（去年の記録の位置に線を引く）'};
 const CALC={each:'お客さん1人ずつ、到着時刻 → 焼き始める時刻 → 受け取る時刻 の順に計算する（教科書の待ち行列の表と同じ考え方）。1日分の計算は関数にまとめる',min:'時刻を1分ずつ進め、毎分「来る・焼く・渡す」を調べる'};
 const DIST={exp:'到着間隔は指数分布の乱数にする（到着間隔 ＝ −平均の到着間隔 × log(1 − random.random())）。ばらばらにやってくる客を表すため',uni:'到着間隔は、0から平均の2倍までの一様な乱数にする（random.uniform(0, 2 × 平均の到着間隔)）',prob:'1分ごとに、確率 KAKURITSU（＝1 ÷ 平均の到着間隔）で1人来るとする（random.random() < KAKURITSU）'};
-function isEmpty(d){return !Object.entries(d).some(([k,val])=>k!=='team'&&(Array.isArray(val)?val.length:val))}
+function isEmpty(d){return !Object.entries(d).some(([k,val])=>k!=='team'&&k!=='purpose'&&k!=='outs'&&(Array.isArray(val)?val.length:val))}
+const WAIT={'たこ焼きを受け取る':'到着してから、たこ焼きを受け取るまで（待ち時間 ＝ 受け取る時刻 − 到着時刻）','たこ焼きを焼き始める':'到着してから、たこ焼きを焼き始めるまで（待ち時間 ＝ 焼き始める時刻 − 到着時刻）','会計が終わる':'到着してから、会計が終わるまで'};
 function build(d){
   const c=calc(d);const L=[];const sec=(h,x)=>{if(x)L.push('',`【${h}】`,x)};
   const li=a=>a.filter(Boolean).join('\n');const has=x=>x!==undefined&&x!=='';
@@ -30,8 +30,8 @@ function build(d){
   sec('目的',li([...d.purpose.map(x=>'- '+x),has(d.purposeOther)&&'- '+d.purposeOther]));
   sec('去年の記録（シミュレーションが去年を再現できているかの答え合わせに使う）',li([has(d.recTime)&&`- 営業時間：${d.recTime}分`,has(d.recN)&&`- 来た人数：${d.recN}人`,has(d.recAvg)&&`- 平均待ち時間：${d.recAvg}分`,has(d.recMax)&&`- 最長の待ち時間：${d.recMax}分`,has(d.recQ)&&`- 行列の最大人数：${d.recQ}人`]));
   sec('計算のしかた',CALC[d.calc]||'');
-  sec('お客さん（到着）',li([c.kankaku!==null&&`- 平均の到着間隔：営業時間 ÷ 来た人数 ＝ ${d.recTime} ÷ ${d.recN} ≒ ${c.kankaku}分`,has(d.arrConst)&&`- 到着間隔は${d.arrConst}`,DIST[d.dist]&&'- '+DIST[d.dist],d.buy==='other'?(has(d.buyOther)&&'- 1人が買う量：'+d.buyOther):(has(d.buy)&&'- 1人が買う量：'+d.buy),c.kuru!==null&&`- 来る速さ：1分あたり約${c.kuru}人`]));
-  sec('お店（サービス）',li([has(d.work)&&`- お客さんを待たせている作業（サービス）：${d.work}。この作業だけをモデルにする`,has(d.service)&&`- サービス時間：${d.service}分（一定）`,has(d.teppan)&&`- 同時に作業できる場所：鉄板${d.teppan}枚`,has(d.ikkai)&&`- 1回の作業で${d.ikkai}人分できる`,c.tsukuru!==null&&`- 作る速さ：1分あたり${c.tsukuru}人分`,has(d.startTime)&&`- 作業を始める時刻：「来た時刻」と「${d.startTime}」の大きいほう`,has(d.start)&&'- いつ焼き始めるか：'+d.start,d.give==='other'?(has(d.giveOther)&&'- 誰から渡すか：'+d.giveOther):(has(d.give)&&'- 誰から渡すか：'+d.give),has(d.close)&&'- 受付を締め切ったあと：'+d.close]));
+  sec('お客さん（到着）',li([c.kankaku!==null&&`- 平均の到着間隔：営業時間 ÷ 来た人数 ＝ ${d.recTime} ÷ ${d.recN} ≒ ${c.kankaku}分`,has(d.arrConst)&&`- 到着間隔は${d.arrConst}`,DIST[d.dist]&&'- '+DIST[d.dist],'- 1人が買う量：1人1セット（1人分）。パラメータ HITORI_KAZU で変えられるようにする',c.kuru!==null&&`- 来る速さ：1分あたり約${c.kuru}人`]));
+  sec('お店（サービス）',li([has(d.work)&&`- お客さんを待たせている作業（サービス）：${d.work}。この作業だけをモデルにする`,has(d.service)&&`- サービス時間：${d.service}分（一定）`,has(d.teppan)&&`- 同時に作業できる場所：鉄板${d.teppan}枚`,has(d.ikkai)&&`- 1回の作業で${d.ikkai}人分できる`,c.tsukuru!==null&&`- 作る速さ：1分あたり${c.tsukuru}人分`,has(d.startTime)&&`- 焼き始める時刻：「来た時刻」と「${d.startTime}」の大きいほう`,has(d.start)&&'- いつ焼き始めるか：'+d.start+'（パラメータ TSUKURIOKI で、もう一方のやり方にも切り替えられるようにする）','- 作り置きをしない場合：待っている人がいて、鉄板が空いていたら焼き始める','- 作り置きの場合：焼き上がったたこ焼きは「作り置き」として数え、お客さんが来たら作り置きから渡す。作り置きがあれば待ち時間は0分。お客さんが来る前の時刻に受け取ったことにはしない（受け取る時刻 ＝ 到着時刻と、そのたこ焼きが焼き上がった時刻の大きいほう）。閉店の時刻になったら焼くのをやめ、売れ残った人数分を表示する','- 誰から渡すか：来た順に渡す。1回で焼けた分のうち余った分は、次に並んでいる人に渡す',has(d.close)&&'- 受付を締め切ったあと：'+d.close+'（パラメータ UCHIKIRI で、もう一方のやり方にも切り替えられるようにする）','- 全員売る場合：閉店後も、並んでいる人が全員受け取るまで計算を続ける。行列のグラフも、最後の人が受け取るまで描く','- 打ち切る場合：閉店の時刻までに受け取れなかった人は「受け取れなかった人」として数えて人数を表示し、平均待ち時間は受け取れた人だけで計算する']));
   sec('処理の順番',d.order);
   const tr=d.trials==='other'?d.trialsOther:d.trials;
   const P=[];
@@ -39,20 +39,22 @@ function build(d){
   if(has(d.recN))P.push(`KYAKU = ${d.recN}          # 去年来た人数（人）`);
   if(has(d.recTime)&&has(d.recN))P.push('HEIKIN_KANKAKU = EIGYO / KYAKU   # 平均の到着間隔（分）');
   if(d.dist==='prob')P.push('KAKURITSU = 1 / HEIKIN_KANKAKU    # 1分間に1人来る確率');
+  P.push('HITORI_KAZU = 1      # 1人が買う量（人分）');
   if(has(d.service))P.push(`YAKI_JIKAN = ${d.service}      # サービス時間（焼き時間、分）`);
   if(has(d.ikkai))P.push(`IKKAI_KAZU = ${d.ikkai}      # 1回で焼ける人数分`);
   if(has(d.teppan))P.push(`TEPPAN = ${d.teppan}          # 鉄板の枚数`);
+  if(has(d.start))P.push(`TSUKURIOKI = ${d.start.includes('作り置き')?'True':'False'}   # True：お客さんがいなくても焼き続ける（作り置き）／False：待っている人がいたら焼く`);
+  if(has(d.close))P.push(`UCHIKIRI = ${d.close.includes('打ち切る')?'True':'False'}     # True：閉店の時刻で打ち切る／False：並んでいる人には全員売る`);
   if(has(tr))P.push(`SHIKOU = ${tr}          # 何回くり返して平均をとるか（試行回数）`);
   if(d.seed==='same')P.push('TANE = 1            # 乱数の種（random.seed(TANE) で毎回同じ乱数にする）');
   const KR=[has(d.recAvg)&&`平均待ち ${d.recAvg}分`,has(d.recMax)&&`最長待ち ${d.recMax}分`,has(d.recQ)&&`最大行列 ${d.recQ}人`].filter(Boolean);
   if(KR.length)P.push(`# 去年の記録（答え合わせ用）：${KR.join('、')} も変数にして先頭に書く`);
   sec('パラメータ（プログラムの先頭にこの名前でまとめて書く）',P.join('\n'));
   sec('ほかに使う変数',d.vars);
-  sec('待ち時間の定義',d.waitdef);
+  sec('待ち時間の定義',WAIT[d.waitEnd]||'');
   sec('試行回数と乱数',li([has(tr)&&`- ${tr}回くり返して平均をとる`,d.seed==='same'&&'- 最初に random.seed(TANE) を実行し、何度実行しても同じ結果になるようにする',d.seed==='change'&&'- 乱数の種は決めない（実行するたびに結果が変わる）']));
   sec('結果として表示するもの',d.outs.map(x=>'- '+OUTS[x]).join('\n'));
-  const ch=[...d.change.filter(x=>x!=='other'),d.change.includes('other')&&d.changeOther].filter(Boolean);
-  if(ch.length)sec('あとで値を変えて試したい条件',ch.join('、')+'\n（プログラムの先頭の値を書き換えるだけで試せるようにする。いろいろな値を比べる処理は入れなくてよい）');
+  sec('値を変えて試せるようにする',isEmpty(d)?'':'パラメータ（営業時間・来た人数・焼き時間・1回で焼ける人数分・鉄板の枚数・1人が買う量・作り置きするか・締め切りで打ち切るか・試行回数・乱数の種）は、すべてプログラムの先頭の値を書き換えるだけで試せるようにする。いろいろな値を比べる処理は入れなくてよい');
   if(d.exclude.length)sec('モデルに入れない情報（プログラムには入れない）',d.exclude.join('、')+(has(d.reason)?'\n理由：'+d.reason:''));
   L.push('','【プログラムの条件】',
   '- Python 3 で書く。使ってよいモジュールは random、math、statistics、matplotlib だけ（ブラウザ上の Python で動かすため）',
@@ -61,6 +63,8 @@ function build(d){
   '- 処理のまとまりごとに日本語のコメントを入れる。関数は使ってよいが、クラスは使わない',
   '- 結果は print で、単位をつけて日本語で表示する',
   '- お客さんが1人も来なかったときに、0で割るエラーにならないようにする',
+  '- 現実にはありえない結果にならないようにする：待ち時間や時刻をマイナスにしない。お客さんが来る前にたこ焼きを受け取ったことにしない。1枚の鉄板で同時に焼けるのは1回分だけ。1人に渡すのは1回だけ。条件を変えても（鉄板を増やす、焼き時間を短くするなど）これが守られるようにする',
+  '- 結果の最後に、待ち時間がマイナスの人がいないか、来た人全員がたこ焼きを受け取れたかを確認して表示する',
   '- グラフを描くときは matplotlib.pyplot を使い、グラフごとに plt.show() を書く',
   '- 高校生が読んで理解できる、わかりやすいコードにする',
   '- コードのあとに、設計のどの部分がコードのどこにあたるかを短く説明する');
@@ -79,22 +83,21 @@ function refresh(){
   const empty=isEmpty(d);
   if(!edited)$('prompt').value=empty?'':build(d);
   const el=$('missing');el.hidden=empty||!m.length;el.textContent=m.length?'まだ入力していない項目：'+m.join('、'):'';
-  store.set('qs_design3',JSON.stringify(d));
+  store.set('qs_design4',JSON.stringify(d));
 }
 form.addEventListener('input',()=>{edited=false;refresh()});
 form.addEventListener('change',()=>{edited=false;refresh()});
 $('prompt').addEventListener('input',()=>{edited=true});
 function fill(d){
-  form.reset();
+  HTMLFormElement.prototype.reset.call(form);
   for(const el of form.elements){if(!el.name)continue;const val=d[el.name];if(val===undefined)continue;
     if(el.type==='radio')el.checked=el.value===val;else if(el.type==='checkbox')el.checked=Array.isArray(val)&&val.includes(el.value);else el.value=val;}
   edited=false;refresh();
 }
-try{const s=JSON.parse(store.get('qs_design3')||'null');if(s)fill(s)}catch(e){}
-$('sample').addEventListener('click',()=>fill({recTime:'180',recN:'121',arrConst:'不規則',work:'たこ焼きを焼く',service:'5',teppan:'1',ikkai:'3',startTime:'鉄板が空く時刻',waitEnd:'焼き上がって受け取る',recAvg:'18.7',recMax:'31.3',recQ:'20',
- purpose:['去年の行列をシミュレーションで再現する','そのあと、パラメータを変えて行列を短くする方法を試す'],calc:'each',dist:'exp',buy:'1人1セット',
- start:'待っている人がいて、鉄板が空いていたら焼き始める',give:'来た順に渡し、余った分は次に来た人に渡す',close:'並んでいる人には全員売る',
- waitdef:'並んでから、焼き上がって受け取るまで',trials:'200',seed:'same',outs:['cmp','t30','gq'],change:['鉄板の枚数','焼き時間','1回に焼ける人数分','平均の到着間隔'],
+try{const s=JSON.parse(store.get('qs_design4')||'null');if(s)fill(s)}catch(e){}
+$('sample').addEventListener('click',()=>fill({recTime:'180',recN:'121',arrConst:'不規則',work:'たこ焼きを焼く',service:'5',teppan:'1',ikkai:'3',startTime:'前の人のたこ焼きが焼き上がった時刻',waitEnd:'たこ焼きを受け取る',recAvg:'18.7',recMax:'31.3',recQ:'20',
+ purpose:['去年の行列をシミュレーションで再現する','そのあと、パラメータを変えて行列を短くする方法を試す'],calc:'each',dist:'exp',start:'待っている人がいて、鉄板が空いていたら焼き始める',close:'並んでいる人には全員売る',
+ trials:'200',seed:'same',outs:['cmp','spread','t30','gq','gh'],
  exclude:['価格','材料','場所・隣の店','係の人数','会計・箱・仕上げ・渡しの時間','「人が足りない」という意見'],reason:'焼き上がりまでの待ち時間に影響しないから。焼き以外の作業は焼いている間に終わり、係の手が空いていた'}));
 $('reset').addEventListener('click',()=>{if($('reset').dataset.c){fill({});delete $('reset').dataset.c;$('reset').textContent='すべて消す'}else{$('reset').dataset.c=1;$('reset').textContent='もう一度押すと消えます';setTimeout(()=>{delete $('reset').dataset.c;$('reset').textContent='すべて消す'},3000)}});
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
@@ -102,8 +105,11 @@ $('copy').addEventListener('click',async()=>{if(!$('prompt').value){toast('ま�
 $('copyFollow').addEventListener('click',async()=>toast(await copyText($('followup').value)?'コピーしました。続けて貼り付けて送ろう':'コピーできませんでした'));
 ['openM365','openWeb','openGPT'].forEach(id=>$(id).addEventListener('click',()=>{if($('prompt').value)copyText($('prompt').value).then(ok=>toast(ok?'コピーしました。開いた画面に貼り付けよう':'コピーできませんでした'))}));
 refresh();
+document.addEventListener('click',e=>{const b=e.target.closest('.hbtn');if(!b)return;const h=$(b.getAttribute('aria-controls'));const o=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',o);h.hidden=!o});
 
 /* ---------- タブ2：Python 実行環境（Pyodide を Web Worker で動かす） ---------- */
+const PY='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+
 let worker=null,busy=false,readyFlag=false;
 const out=$('out'),dot=$('dot'),stat=$('stat');
 function setStat(cls,txt){dot.className='dot '+cls;stat.textContent=txt}
@@ -284,4 +290,4 @@ plt.show()
 $('loadSample').addEventListener('click',()=>{if(code.value.trim()&&!$('loadSample').dataset.c){$('loadSample').dataset.c=1;$('loadSample').textContent='もう一度押すと今のコードと入れ替えます';setTimeout(()=>{delete $('loadSample').dataset.c;$('loadSample').textContent='見本プログラム'},3000);return}delete $('loadSample').dataset.c;$('loadSample').textContent='見本プログラム';code.value=SAMPLE;lines();toast('見本プログラムを入れました')});
 code.value=store.get('qs_code')||'';lines();
 startWorker();
-})();
+}
