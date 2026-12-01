@@ -88,6 +88,17 @@ input.mid{width:12em;display:inline-block}input.short{width:8em;display:inline-b
 .hn[hidden]{display:none}
 .hn p{margin:4px 0}.hn ul{margin:2px 0 6px;padding-left:1.2em}.hn b{color:var(--acc)}
 .hn .ex{color:var(--mute)}.hn .go{margin-top:6px;font-weight:700;color:var(--navy)}
+.redo{border:2px solid var(--acc);background:light-dark(#fff4e8,#2b2218);border-radius:12px;padding:14px 16px;margin:0 0 16px}
+.redo[hidden]{display:none}
+[hidden]{display:none!important}
+.redo h3{margin:0 0 6px;font-size:16px;color:var(--acc)}
+.redo p{margin:4px 0;font-size:14px}
+.redo .rb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.redo #bestBtn{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.redo ul{margin:6px 0;padding-left:1.2em;font-size:14px}
+.redo li{margin:6px 0}.redo li button{min-height:32px;padding:2px 10px;font-size:13px;margin-left:6px}.redo .q{display:block;color:var(--ink);font-size:13.5px}
+.flash{outline:3px solid var(--acc);outline-offset:4px;border-radius:8px;transition:outline-color 1.5s}
+.redo li{margin:3px 0}.redo li s{color:var(--mute)}.redo li b{color:var(--navy)}
 .lab{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
 .ptab td .opts{margin:0}
 #figs{display:grid;gap:12px;margin-top:12px}

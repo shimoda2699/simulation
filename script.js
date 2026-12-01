@@ -5,7 +5,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 
 /* ---------- タブ切り替え ---------- */
 const tabs=[[$('t1'),$('p1')],[$('t2'),$('p2')]];
-function show(i){tabs.forEach(([t,p],j)=>{t.setAttribute('aria-selected',i===j);p.hidden=i!==j});store.set('qs_tab',i);if(i===1)$('code').focus()}
+function show(i){tabs.forEach(([t,p],j)=>{t.setAttribute('aria-selected',i===j);p.hidden=i!==j});store.set('qs_tab',i);if(i===1)$('code').focus();if(i===0&&store.get('qs_err'))$('redo').hidden=false}
 tabs.forEach(([t],i)=>t.addEventListener('click',()=>show(i)));
 show(Number(store.get('qs_tab'))||0);
 
@@ -95,11 +95,37 @@ function fill(d){
   edited=false;refresh();
 }
 try{const s=JSON.parse(store.get('qs_design4')||'null');if(s)fill(s)}catch(e){}
-$('sample').addEventListener('click',()=>fill({recTime:'180',recN:'121',arrConst:'不規則',work:'たこ焼きを焼く',service:'5',teppan:'1',ikkai:'3',startTime:'前の人のたこ焼きが焼き上がった時刻',waitEnd:'たこ焼きを受け取る',recAvg:'18.7',recMax:'31.3',recQ:'20',
+const BEST={recTime:'180',recN:'121',arrConst:'不規則',work:'たこ焼きを焼く',service:'5',teppan:'1',ikkai:'3',startTime:'前の人のたこ焼きが焼き上がった時刻',waitEnd:'たこ焼きを受け取る',recAvg:'18.7',recMax:'31.3',recQ:'20',
  purpose:['去年の行列をシミュレーションで再現する','そのあと、パラメータを変えて行列を短くする方法を試す'],calc:'each',dist:'exp',start:'待っている人がいて、鉄板が空いていたら焼き始める',close:'並んでいる人には全員売る',
  trials:'200',seed:'same',outs:['cmp','spread','t30','gq','gh'],
- exclude:['価格','材料','場所・隣の店','係の人数','会計・箱・仕上げ・渡しの時間','「人が足りない」という意見'],reason:'焼き上がりまでの待ち時間に影響しないから。焼き以外の作業は焼いている間に終わり、係の手が空いていた'}));
-$('reset').addEventListener('click',()=>{if($('reset').dataset.c){fill({});delete $('reset').dataset.c;$('reset').textContent='すべて消す'}else{$('reset').dataset.c=1;$('reset').textContent='もう一度押すと消えます';setTimeout(()=>{delete $('reset').dataset.c;$('reset').textContent='すべて消す'},3000)}});
+ exclude:['価格','材料','場所・隣の店','係の人数','会計・箱・仕上げ・渡しの時間','「人が足りない」という意見'],reason:'焼き上がりまでの待ち時間に影響しないから。焼き以外の作業は焼いている間に終わり、係の手が空いていた'};
+$('sample').addEventListener('click',()=>fill(BEST));
+const LBL={recTime:'営業時間',recN:'来た人数',arrConst:'到着間隔は一定か',work:'お客さんを待たせている作業',service:'サービス時間（分）',teppan:'鉄板の枚数',ikkai:'1回で何人分できるか',startTime:'焼き始める時刻',waitEnd:'待ち時間（到着してから〜まで）',recAvg:'去年の平均待ち時間',recMax:'去年の最長の待ち時間',recQ:'去年の行列の最大',purpose:'① 目的',calc:'③ 計算のしかた',dist:'④ ばらつきの作り方',start:'⑤ いつ焼き始めるか',close:'⑤ 締め切ったあと',trials:'⑦ 試行回数',seed:'⑦ 乱数の種',outs:'⑦ 表示したいもの',exclude:'⑧ モデルに入れない情報'};
+function txt(k,v){if(Array.isArray(v))return v.length?v.map(x=>txt(k,x)).join('、'):'（未入力）';if(v===undefined||v==='')return '（未入力）';
+  const el=[...form.querySelectorAll(`input[name="${k}"]`)].find(e=>e.value===v&&(e.type==='radio'||e.type==='checkbox'));return el&&el.closest('label')?el.closest('label').textContent.trim():v}
+function same(a,b){if(Array.isArray(a)||Array.isArray(b))return JSON.stringify([...(a||[])].sort())===JSON.stringify([...(b||[])].sort());return String(a??'')===String(b??'')}
+const QS={recTime:['営業記録で、営業時間をもう一度確かめよう'],recN:['営業記録で、来た人数をもう一度確かめよう'],arrConst:['営業記録の到着間隔は、いつも同じだった？'],
+ work:['お客さんがただ待っている、いちばん時間のかかる作業はどれ？','h_work'],service:['上で選んだ作業を「1回」行うのに何分かかる？','h_service'],
+ teppan:['去年、鉄板は何枚使っていた？ 営業記録で確かめよう'],ikkai:['1回焼くと、何人に渡せる？ 1回に焼ける個数と、1人分の個数から考えよう'],
+ startTime:['行列ができているとき、何を待ってから焼き始める？','h_start'],waitEnd:['お客さんが「待つのが終わった」と感じるのはいつ？','h_wait'],
+ recAvg:['営業記録で、去年の平均待ち時間を確かめよう'],recMax:['営業記録で、去年の最長の待ち時間を確かめよう'],recQ:['営業記録で、去年の行列の最大人数を確かめよう'],
+ purpose:['去年を再現したあと、何をしたい？ 目的は1つで足りる？'],calc:['今回知りたいのは、1人ひとりの待ち時間。それに向いている計算のしかたは？','h_calc'],
+ dist:['文化祭のお客さんは、どんなふうにやってくる？','h_dist'],start:['まずは去年を再現する。去年のタコ丸は、どうやって焼いていた？','h_yaki'],
+ close:['去年は、閉店の時刻に並んでいた人をどうしていた？','h_close'],trials:['1回だけの結果で、去年と比べてよい？','h_trials'],seed:['条件を変えて比べるとき、乱数が毎回変わると困ることは？','h_seed'],
+ outs:['去年と比べる表やグラフが、表示されるようになっている？','h_outs'],exclude:['焼き上がりまでの待ち時間に影響しないものはどれ？ 係を増やすと、焼き上がりは早くなる？']};
+function goField(k){const el=form.querySelector(`[name="${k}"]`);if(!el)return;const box=el.closest('tr')||el.closest('.opts')||el;
+  box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),2500);
+  const h=QS[k]&&QS[k][1];if(h){const b=form.querySelector(`.hbtn[aria-controls="${h}"]`)||document.querySelector(`.hbtn[aria-controls="${h}"]`);if(b&&b.getAttribute('aria-expanded')!=='true')b.click()}
+  setTimeout(()=>{const f=el.type==='hidden'?null:el;if(f)f.focus({preventScroll:true})},400)}
+$('bestBtn').addEventListener('click',()=>{
+  const cur=data();const diff=Object.keys(LBL).filter(k=>k!=='purpose'&&!same(cur[k],BEST[k]));
+  $('bestDiff').innerHTML=diff.length?'<p><b>見直したほうがよい項目（'+diff.length+'個）</b>　「その項目へ」を押すと、その場所とヒントが開きます</p><ul>'+diff.map(k=>`<li><b>${LBL[k]}</b>${(cur[k]===''||cur[k]===undefined||(Array.isArray(cur[k])&&!cur[k].length))?'（まだ入力していない）':''}<button type="button" data-go="${k}">その項目へ</button><span class="q">${esc(QS[k]?QS[k][0]:'もう一度確かめよう')}</span></li>`).join('')+'</ul><p>直したら、プロンプトをコピーして<b>新しいチャット</b>で送り直そう（前のやりとりが残っていると、前のコードに引きずられることがあります）。</p>'
+    :'<p>設計シートに、見直す項目は見つかりませんでした。② のエラーの説明を見て、AIのコードのどこで止まっているか確かめよう。プロンプトを<b>新しいチャット</b>で送り直すのも効果があります。</p>';
+  $('bestDiff').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goField(b.dataset.go)));
+});
+$('redoClose').addEventListener('click',()=>{$('redo').hidden=true});
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+$('reset').addEventListener('click',()=>{if($('reset').dataset.c){fill({});store.set('qs_err','');$('redo').hidden=true;$('loadSample').hidden=true;$('bestDiff').innerHTML='';delete $('reset').dataset.c;$('reset').textContent='すべて消す'}else{$('reset').dataset.c=1;$('reset').textContent='もう一度押すと消えます';setTimeout(()=>{delete $('reset').dataset.c;$('reset').textContent='すべて消す'},3000)}});
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
 $('copy').addEventListener('click',async()=>{if(!$('prompt').value){toast('まだ何も入力されていません');return}toast(await copyText($('prompt').value)?'コピーしました。Copilot に貼り付けよう':'コピーできませんでした。プロンプトを選択してコピーしてください')});
 $('copyFollow').addEventListener('click',async()=>toast(await copyText($('followup').value)?'コピーしました。続けて貼り付けて送ろう':'コピーできませんでした'));
@@ -122,7 +148,7 @@ function startWorker(){
     else if(d.t==='out')print(d.s);
     else if(d.t==='err')print(d.s,'e');
     else if(d.t==='sys')print(d.s,'s');
-    else if(d.t==='error'){print(cleanErr(d.s),'e');showTip(d.s)}
+    else if(d.t==='error'){print(cleanErr(d.s),'e');showTip(d.s);markErr()}
     else if(d.t==='figs')d.figs.forEach((svg,i)=>{const f=document.createElement('figure');const im=new Image();im.alt='グラフ '+(i+1);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);const c=document.createElement('figcaption');c.textContent='グラフ '+($('figs').children.length+1);f.append(im,c);$('figs').appendChild(f)});
     else if(d.t==='done'){busy=false;$('run').disabled=false;$('stop').disabled=true;setStat('ok',(d.err?'エラーで止まりました':'実行が終わりました')+'（'+(d.ms/1000).toFixed(2)+' 秒）');clearTimeout(longT)}
     else if(d.t==='fatal'){setStat('','Python を読み込めませんでした。ネットワークを確かめて、ページを読み込み直してください');print(d.s,'e')}
@@ -132,6 +158,8 @@ function startWorker(){
 function cleanErr(s){const lines=s.split('\n');const i=lines.findIndex(l=>l.includes('<プログラム>'));return (i>=0?['エラーが出ました（Traceback）：'].concat(lines.slice(i)):lines).join('\n')}
 const HINTS=[[/IndentationError/,'字下げ（インデント）がずれています。if や for や while の次の行は、同じ数のスペースで下げそろえよう。'],[/SyntaxError/,'書き方の間違いがあります。かっこ ( ) や : の付け忘れ、全角の文字（全角スペース・全角の記号）が混ざっていないか見てみよう。'],[/NameError/,'まだ作っていない変数や関数の名前を使っています。つづりの間違いや、使う前に値を入れているかを確かめよう。'],[/ZeroDivisionError/,'0で割り算をしています。お客さんが1人も来なかったときなど、人数が0の場合を考えよう。'],[/IndexError/,'リストの範囲の外を見ようとしています。空のリストから取り出していないか確かめよう。'],[/TypeError/,'型（数・文字列・リストなど）の組み合わせが合っていません。文字列と数を足していないか見てみよう。'],[/ModuleNotFoundError|No module named/,'この環境では使えないモジュールです。random・math・statistics・matplotlib だけで書き直すよう Copilot に頼もう。'],[/EOFError/,'input() で読む値がありません。「input() を使うプログラムのとき」の欄に値を書こう。'],[/KeyboardInterrupt/,'']];
 function showTip(s){const h=HINTS.find(([r])=>r.test(s));const t=$('tip');if(h&&h[1]){t.hidden=false;t.textContent='ヒント：'+h[1]}else t.hidden=true}
+function markErr(){store.set('qs_err','1');$('loadSample').hidden=false}
+if(store.get('qs_err'))$('loadSample').hidden=false;
 let longT;
 function run(){
   if(!readyFlag||busy)return;const code=$('code').value;if(!code.trim()){toast('コードがありません');return}
@@ -141,7 +169,7 @@ function run(){
   worker.postMessage({code,stdin:$('stdin').value});
 }
 $('run').addEventListener('click',run);
-$('stop').addEventListener('click',()=>{if(!busy)return;worker.terminate();busy=false;$('stop').disabled=true;clearTimeout(longT);print('■ 実行を止めました','s');startWorker()});
+$('stop').addEventListener('click',()=>{if(!busy)return;worker.terminate();busy=false;$('stop').disabled=true;clearTimeout(longT);print('■ 実行を止めました','s');markErr();startWorker()});
 $('clearOut').addEventListener('click',()=>{out.textContent='';$('figs').innerHTML='';$('tip').hidden=true});
 /* エディタ */
 const code=$('code'),gut=$('gutter');
@@ -158,132 +186,223 @@ $('paste').addEventListener('click',async()=>{try{const t=await navigator.clipbo
 $('copyCode').addEventListener('click',async()=>toast(await copyText(code.value)?'コードをコピーしました':'コピーできませんでした'));
 $('clearCode').addEventListener('click',()=>{if($('clearCode').dataset.c){code.value='';lines();delete $('clearCode').dataset.c;$('clearCode').textContent='コードを消す'}else{$('clearCode').dataset.c=1;$('clearCode').textContent='もう一度押すと消えます';setTimeout(()=>{delete $('clearCode').dataset.c;$('clearCode').textContent='コードを消す'},3000)}});
 const SAMPLE=`# ============================================================
-# タコ丸 行列シミュレーション（去年の営業記録を再現する版）
-#   教科書 Theory 39 の表２と同じく「到着時刻・開始時刻・終了時刻」を
-#   お客さん1人ずつ計算していく方式で作っています。
+# タコ丸の行列シミュレーション（待ち行列のモデル）
+# 去年の行列を再現し、パラメータを変えて行列を短くする方法を試す
 # ============================================================
 import random
 import math
 import statistics
 import matplotlib.pyplot as plt
 
-# ===== パラメータ（去年の営業記録から決めた値）=====
-# ここの数値を変えると、いろいろな条件で試せます
-EIGYO = 180            # 営業時間（分）　　　記録：10:00〜13:00
-KYAKU = 121            # 去年来た人数（人）　記録：時間帯別の記録の合計
-HEIKIN_KANKAKU = EIGYO / KYAKU   # 平均の到着間隔 ≒ 1.49分
-YAKI_JIKAN = 5         # 焼き時間（分）　　　記録：空いている時に来た人の待ちがちょうど5分
-IKKAI_KAZU = 3         # 1回に焼ける人数分　記録：鉄板1枚で24個＝3パック
-TEPPAN = 1             # 鉄板の枚数
-SHIKOU = 200           # 何回試して平均をとるか
+# ------------------------------------------------------------
+# パラメータ（ここの値を書き換えると、条件を変えて試せる）
+# ------------------------------------------------------------
+EIGYO = 180                       # 営業時間（分）
+KYAKU = 121                       # 去年来た人数（人）
+HEIKIN_KANKAKU = EIGYO / KYAKU    # 平均の到着間隔（分）
+HITORI_KAZU = 1                   # 1人が買う量（人分）
+YAKI_JIKAN = 5                    # サービス時間（焼き時間、分）
+IKKAI_KAZU = 3                    # 1回で焼ける人数分
+TEPPAN = 1                        # 鉄板の枚数
+TSUKURIOKI = False                # True：お客さんがいなくても焼き続ける（作り置き）／False：待っている人がいたら焼く
+UCHIKIRI = False                  # True：閉店の時刻で打ち切る／False：並んでいる人には全員売る
+SHIKOU = 200                      # 何回くり返して平均をとるか（試行回数）
+TANE = 1                          # 乱数の種
 
 # 去年の記録（答え合わせ用）
-KIROKU = {"人数": 121, "平均待ち": 18.7, "最長待ち": 31.3, "最大行列": 20}
+KIROKU_HEIKIN = 18.7              # 平均待ち時間（分）
+KIROKU_SAICHO = 31.3              # 最長の待ち時間（分）
+KIROKU_GYORETSU = 20              # 行列の最大人数（人）
 
 
-def tochaku_kankaku(heikin):
-    """次のお客さんが来るまでの時間を乱数で決める。
-    ばらばらにやってくるお客さんの到着間隔は「指数分布」という形になる。
-    -平均 × log(1 − 乱数) で、平均が heikin になるばらつきを作れる。"""
-    return -heikin * math.log(1 - random.random())
-
-
-def simulate(heikin=HEIKIN_KANKAKU, yaki=YAKI_JIKAN, ikkai=IKKAI_KAZU, teppan=TEPPAN):
-    """1日分の営業をシミュレーションして、結果をまとめて返す"""
-    # --- お客さんの到着時刻を決める（教科書の「到着時刻＝前の到着時刻＋到着間隔」）---
+# ------------------------------------------------------------
+# お客さんの到着時刻を作る（指数分布の乱数）
+# ------------------------------------------------------------
+def tochaku_wo_tsukuru():
     tochaku = []
     jikoku = 0
     while True:
-        jikoku = jikoku + tochaku_kankaku(heikin)
-        if jikoku >= EIGYO:          # 営業時間を過ぎたら受付終了
+        kankaku = -HEIKIN_KANKAKU * math.log(1 - random.random())   # 到着間隔
+        jikoku = jikoku + kankaku
+        if jikoku >= EIGYO:          # 閉店後は受付しない
             break
         tochaku.append(jikoku)
-
-    # --- 一人ずつ、受け取る時刻を決める ---
-    aki = [0.0] * teppan             # それぞれの鉄板が空く時刻
-    amari = []                       # 焼き上がった（焼いている）分の、受け取れる時刻
-    uketori = []
-    for t in tochaku:
-        if len(amari) == 0:
-            # 余りがないので、新しく焼く。一番早く空く鉄板を使う
-            k = aki.index(min(aki))
-            hajime = max(t, aki[k])  # 教科書と同じ：「来た時刻」と「鉄板が空く時刻」の大きいほう
-            aki[k] = hajime + yaki   # 焼き上がり時刻
-            amari = [aki[k]] * ikkai # 1回で ikkai 人分できる
-        # 余りの先頭を受け取る（焼き上がる前なら、焼き上がりまで待つ）
-        uketori.append(max(t, amari.pop(0)))
-
-    machi = [u - t for t, u in zip(tochaku, uketori)]
-
-    # --- 行列の最大人数：来たら+1、受け取ったら-1 を時刻の順にたどる ---
-    dekigoto = [(t, 1) for t in tochaku] + [(u, -1) for u in uketori]
-    dekigoto.sort(key=lambda x: (x[0], x[1]))   # 同じ時刻なら、先に受け取りを数える
-    ninzu = 0
-    saidai = 0
-    jikan = [0]
-    gyoretsu = [0]
-    for toki, zougen in dekigoto:
-        ninzu = ninzu + zougen
-        saidai = max(saidai, ninzu)
-        jikan.append(toki)          # グラフ用に、人数が変わった時刻と人数を記録
-        gyoretsu.append(ninzu)
-
-    return {
-        "人数": len(tochaku),
-        "平均待ち": statistics.mean(machi) if machi else 0,
-        "最長待ち": max(machi) if machi else 0,
-        "最大行列": saidai,
-        "到着": tochaku, "待ち": machi, "時刻": jikan, "行列": gyoretsu,
-    }
+    return tochaku
 
 
-def kurikaesu(kaisu=SHIKOU, tane=2025, **settei):
-    """同じ設定で何回も試して、平均をとる。
-    tane（乱数の種）をそろえると、パラメータを変えても同じお客さんの来方で比べられる"""
-    random.seed(tane)
-    kekka = [simulate(**settei) for _ in range(kaisu)]
-    heikin = {}
-    for k in ["人数", "平均待ち", "最長待ち", "最大行列"]:
-        heikin[k] = statistics.mean(r[k] for r in kekka)
-    return heikin, kekka
+# ------------------------------------------------------------
+# 1日分のシミュレーション
+#   お客さん1人ずつ、到着時刻 → 焼き始める時刻 → 受け取る時刻 を計算する
+# ------------------------------------------------------------
+def ichinichi():
+    tochaku = tochaku_wo_tsukuru()
+    ninzu = len(tochaku)
+    hitsuyou = ninzu * HITORI_KAZU          # 必要な人数分（全員分）
+
+    teppan_aku = [0] * TEPPAN               # それぞれの鉄板が空く時刻
+    yakiagari = []                          # 焼き上がった1人分ごとの、焼き上がり時刻（焼けた順）
+
+    # 焼く回数を1回ずつ決めていく
+    while True:
+        mada = hitsuyou - len(yakiagari)     # まだ焼き始めていない人数分
+        aku = min(teppan_aku)                # いちばん早く空く鉄板の時刻
+        n = teppan_aku.index(aku)
+
+        if TSUKURIOKI and aku < EIGYO:
+            # 作り置き：お客さんがいなくても、鉄板が空いたらすぐ焼く
+            hajime = aku
+        else:
+            if mada <= 0:                    # 全員分を焼き始めたら終わり
+                break
+            # 焼き始める時刻 ＝ 「まだ焼いていない最初の人が来た時刻」と「鉄板が空く時刻」の大きいほう
+            saisho = len(yakiagari) // HITORI_KAZU
+            hajime = max(tochaku[saisho], aku)
+
+        owari = hajime + YAKI_JIKAN
+        if UCHIKIRI and owari > EIGYO:       # 打ち切り：閉店までに焼き上がらない分は焼かない
+            break
+
+        teppan_aku[n] = owari
+        for k in range(IKKAI_KAZU):          # 1回で IKKAI_KAZU 人分できる
+            yakiagari.append(owari)
+        yakiagari.sort()                     # 鉄板が複数のとき、焼き上がった順に並べる
+
+    # 来た順に渡す（余った分は次の人へ）
+    uketori = []                             # 受け取る時刻（受け取れなかった人は None）
+    for i in range(ninzu):
+        saigo = (i + 1) * HITORI_KAZU - 1    # この人の分の最後の1人分
+        if saigo < len(yakiagari):
+            # 受け取る時刻 ＝ 到着時刻 と そのたこ焼きの焼き上がり時刻 の大きいほう
+            uketori.append(max(tochaku[i], yakiagari[saigo]))
+        else:
+            uketori.append(None)
+
+    urenokori = max(0, len(yakiagari) - hitsuyou) if TSUKURIOKI else 0
+    return tochaku, uketori, urenokori
 
 
-# ============================================================
-# 1. 去年の状況を再現できているか（答え合わせ）
-# ============================================================
-heikin, kekka = kurikaesu()
-print(f"■ 今の設定で {SHIKOU} 回試した平均と、去年の記録の比較")
-print(f"{'':8}{'シミュレーション':>12}{'去年の記録':>10}")
-for k, tani in [("人数", "人"), ("平均待ち", "分"), ("最長待ち", "分"), ("最大行列", "人")]:
-    print(f"{k:8}{heikin[k]:>10.1f}{tani}{KIROKU[k]:>9}{tani}")
+# ------------------------------------------------------------
+# 行列の人数の変化（到着で +1、受け取りで −1）
+# ------------------------------------------------------------
+def gyoretsu_no_henka(tochaku, uketori):
+    dekigoto = []
+    for t, u in zip(tochaku, uketori):
+        dekigoto.append((t, 1))
+        if u is not None:
+            dekigoto.append((u, -1))
+    dekigoto.sort(key=lambda x: (x[0], x[1]))   # 同じ時刻なら、受け取り（−1）を先に
+    jikoku = [0]
+    ninzu = [0]
+    n = 0
+    for t, d in dekigoto:
+        n = n + d
+        jikoku.append(t)
+        ninzu.append(n)
+    return jikoku, ninzu
 
-machi_list = sorted(r["平均待ち"] for r in kekka)
-shita = machi_list[int(len(machi_list) * 0.1)]
-ue = machi_list[int(len(machi_list) * 0.9)]
-print(f"※ 平均待ちは1回ごとにばらつく（{SHIKOU}回のうち8割が {shita:.1f}〜{ue:.1f} 分）")
 
-# ============================================================
-# 2. 1日分の様子を、営業記録と同じ30分ごとの表にする
-# ============================================================
-ichinichi = kekka[0]
-print("\\n■ 1回分の時間帯別の様子（営業記録の表と同じ形）")
-print("時間帯        並んだ人数  平均待ち")
-for s in range(0, EIGYO, 30):
-    machi_s = [w for t, w in zip(ichinichi["到着"], ichinichi["待ち"]) if s <= t < s + 30]
-    hm = lambda x: f"{10 + x // 60}:{x % 60:02d}"
-    hw = statistics.mean(machi_s) if machi_s else 0
-    print(f"{hm(s)}〜{hm(s + 30)}  {len(machi_s):>6} 人  {hw:>6.1f} 分")
+# ------------------------------------------------------------
+# シミュレーションを SHIKOU 回くり返す
+# ------------------------------------------------------------
+random.seed(TANE)
+kekka_heikin = []       # 1日ごとの平均待ち時間
+kekka_saicho = []       # 1日ごとの最長の待ち時間
+kekka_gyoretsu = []     # 1日ごとの行列の最大人数
+kekka_kita = []         # 1日ごとの来た人数
+mainasu = 0             # 待ち時間がマイナスになった人数（確認用）
+uketorenai = 0          # 受け取れなかった人数（確認用）
+urenokori_goukei = 0    # 売れ残った人数分（作り置きのとき）
+ichinichime = None      # 1日目の結果（表とグラフに使う）
 
-# ============================================================
-# 3. グラフ
-# ============================================================
-# (1) 1日分の行列の人数の変化
-plt.figure(figsize=(7, 3.5))
-plt.step(ichinichi["時刻"], ichinichi["行列"], where="post")
-plt.axhline(KIROKU["最大行列"], color="gray", linestyle="--", label="去年の最大行列")
-plt.title("1日分の行列の人数の変化（今の設定）")
+for kai in range(SHIKOU):
+    tochaku, uketori, urenokori = ichinichi()
+    machi = [u - t for t, u in zip(tochaku, uketori) if u is not None]
+    mainasu = mainasu + sum(1 for m in machi if m < 0)
+    uketorenai = uketorenai + sum(1 for u in uketori if u is None)
+    urenokori_goukei = urenokori_goukei + urenokori
+    jikoku, ninzu = gyoretsu_no_henka(tochaku, uketori)
+
+    kekka_kita.append(len(tochaku))
+    if len(machi) > 0:                  # 0で割らないように
+        kekka_heikin.append(statistics.mean(machi))
+        kekka_saicho.append(max(machi))
+    else:
+        kekka_heikin.append(0)
+        kekka_saicho.append(0)
+    kekka_gyoretsu.append(max(ninzu))
+    if kai == 0:
+        ichinichime = (tochaku, uketori, jikoku, ninzu)
+
+# ------------------------------------------------------------
+# 結果1：去年の記録との比較表
+# ------------------------------------------------------------
+print("■ 去年の記録との比較（" + str(SHIKOU) + "回の平均）")
+print("項目              シミュレーション    去年の記録")
+print("来た人数          {:8.1f} 人        {:5d} 人".format(statistics.mean(kekka_kita), KYAKU))
+print("平均待ち時間      {:8.1f} 分        {:5.1f} 分".format(statistics.mean(kekka_heikin), KIROKU_HEIKIN))
+print("最長の待ち時間    {:8.1f} 分        {:5.1f} 分".format(statistics.mean(kekka_saicho), KIROKU_SAICHO))
+print("行列の最大人数    {:8.1f} 人        {:5d} 人".format(statistics.mean(kekka_gyoretsu), KIROKU_GYORETSU))
+print()
+
+# ------------------------------------------------------------
+# 結果2：結果のばらつき（下位1割〜上位1割）
+# ------------------------------------------------------------
+narabi = sorted(kekka_heikin)
+shita = narabi[int(len(narabi) * 0.1)]
+ue = narabi[int(len(narabi) * 0.9) - 1]
+print("■ 1日の平均待ち時間のばらつき")
+print("下位1割 {:.1f} 分 〜 上位1割 {:.1f} 分（いちばん短い日 {:.1f} 分、いちばん長い日 {:.1f} 分）".format(shita, ue, narabi[0], narabi[-1]))
+print()
+
+# ------------------------------------------------------------
+# 結果3：1日目の30分ごとの表（営業記録と同じ形）
+# ------------------------------------------------------------
+tochaku, uketori, jikoku, ninzu = ichinichime
+print("■ 1日目の30分ごとの表")
+print("時間帯          並んだ人数    平均待ち時間")
+for hajime in range(0, EIGYO, 30):
+    machi = [u - t for t, u in zip(tochaku, uketori) if hajime <= t < hajime + 30 and u is not None]
+    kita = sum(1 for t in tochaku if hajime <= t < hajime + 30)
+    if len(machi) > 0:
+        print("{:3d}〜{:3d}分      {:4d} 人       {:5.1f} 分".format(hajime, hajime + 30, kita, statistics.mean(machi)))
+    else:
+        print("{:3d}〜{:3d}分      {:4d} 人         −".format(hajime, hajime + 30, kita))
+print()
+
+# ------------------------------------------------------------
+# 確認：現実にはありえない結果になっていないか
+# ------------------------------------------------------------
+print("■ 確認")
+print("待ち時間がマイナスの人：" + str(mainasu) + " 人（0人なら正しい）")
+if uketorenai == 0:
+    print("来た人は全員、たこ焼きを受け取れた")
+else:
+    print("受け取れなかった人：合計 " + str(uketorenai) + " 人（1日あたり {:.1f} 人）".format(uketorenai / SHIKOU))
+if TSUKURIOKI:
+    print("売れ残り：1日あたり {:.1f} 人分".format(urenokori_goukei / SHIKOU))
+
+# ------------------------------------------------------------
+# グラフ1：1日目の行列の人数の変化
+# ------------------------------------------------------------
+plt.figure(figsize=(8, 4))
+plt.step(jikoku, ninzu, where="post")
+plt.axvline(EIGYO, color="gray", linestyle="--", label="閉店")
+plt.axhline(KIROKU_GYORETSU, color="red", linestyle=":", label="去年の最大行列")
 plt.xlabel("開店からの時間（分）")
 plt.ylabel("行列の人数（人）")
+plt.title("1日目の行列の人数の変化")
+plt.legend()
+plt.show()
+
+# ------------------------------------------------------------
+# グラフ2：平均待ち時間の分布（ヒストグラム）
+# ------------------------------------------------------------
+plt.figure(figsize=(8, 4))
+plt.hist(kekka_heikin, bins=20, edgecolor="white")
+plt.axvline(KIROKU_HEIKIN, color="red", linestyle="--", label="去年の記録")
+plt.xlabel("1日の平均待ち時間（分）")
+plt.ylabel("日数（回）")
+plt.title(str(SHIKOU) + "回の平均待ち時間の分布")
 plt.legend()
 plt.show()
 `;
